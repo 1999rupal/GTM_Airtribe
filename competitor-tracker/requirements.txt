@@ -1,0 +1,6 @@
+anthropic>=2.20,<3
+beautifulsoup4>=4.12,<5
+pydantic>=2.14,<3
+python-dotenv>=1.2,<2
+requests>=2.32,<3
+streamlit>=1.68,<2

@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#1F5C4D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6F5"
+textColor = "#1B2421"
+baseRadius = "6px"
+
+[browser]
+gatherUsageStats = false

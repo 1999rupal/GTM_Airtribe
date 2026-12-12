@@ -1,0 +1,85 @@
+{
+  "analysis": {
+    "summary": "Harlow Freight spends about three hours each morning rebuilding routes in Excel and had 61 late deliveries in October from bad re-routing. Dan and Priya liked the re-routing demo, but the budget is not approved and the CFO, who must sign off, has not heard about the project.",
+    "stage": {
+      "evidence_stage": "Discovery",
+      "headline": "The pain is real, but the CFO doesn't know about this deal and nobody agreed a next meeting.",
+      "reasons": [
+        "Helen, the CFO, must approve anything over 25 thousand and has not been told.",
+        "The 40 thousand budget is a rough figure that nobody has signed off.",
+        "The next step is to circle back after quarter close, with no date.",
+        "There was no discussion of terms, so nothing is being negotiated."
+      ],
+      "false_positives": [
+        {"quote": "This looks great, really. I can see us using this.", "sounds_like": "Dan has decided to buy.", "likely_means": "Dan liked the demo. They made no commitment and the CFO still decides."},
+        {"quote": "Let's circle back once that's behind us.", "sounds_like": "A next step is agreed.", "likely_means": "This is not a priority until the quarter closes."},
+        {"quote": "Okay. Good to know.", "sounds_like": "The discount landed well.", "likely_means": "Dan noted it and did not react. Price may not be the main concern."}
+      ]
+    },
+    "fields": {
+      "company": {"value": "Harlow Freight", "basis": "stated", "quote": "Dan Okafor (Director of Operations, Harlow Freight)"},
+      "contact": {"value": "Dan Okafor, Director of Operations", "basis": "stated", "quote": "Dan Okafor (Director of Operations, Harlow Freight)"},
+      "budget": {"value": "About 40 thousand for ops tooling next year, not approved", "basis": "stated", "quote": "We've got something like 40 thousand pencilled in for ops tooling next year. It's not signed off or anything."},
+      "timeline": {"value": "Live by September, before peak season", "basis": "stated", "quote": "Ideally before peak season, so say September."},
+      "urgency": {"level": "Medium", "reason": "The daily pain is strong, but quarter close comes first and the target is September.", "quote": "we're closing out the quarter right now, so things are a bit mad"},
+      "pain_points": [
+        {"value": "Dispatchers rebuild routes by hand for about three hours every morning", "basis": "stated", "quote": "Every morning my dispatchers rebuild the routes by hand in Excel, and it takes them close to three hours."},
+        {"value": "61 late deliveries in October caused by bad re-routing", "basis": "stated", "quote": "We had 61 late deliveries that came straight from bad re-routing."},
+        {"value": "Some customers charge penalties for late deliveries", "basis": "stated", "quote": "Some of them have penalties in the contract."}
+      ],
+      "current_tools": [
+        {"value": "Excel for route planning", "basis": "stated", "quote": "rebuild the routes by hand in Excel"},
+        {"value": "Old TMS, used for billing only", "basis": "stated", "quote": "We have an old TMS that a contractor set up years ago. It does the billing side."}
+      ],
+      "competitors": [
+        {"value": "FreightPilot, reviewed in spring and dropped over price and a long rollout", "basis": "stated", "quote": "It was expensive, and honestly the rollout looked like a six month project, so it went quiet."}
+      ],
+      "stakeholders": [
+        {"name": "Helen", "title": "CFO", "deal_role": "Economic buyer", "on_call": false, "basis": "stated", "quote": "anything over 25 thousand goes past Helen, our CFO"},
+        {"name": "Dan Okafor", "title": "Director of Operations", "deal_role": "Influencer", "on_call": true, "basis": "inferred", "quote": "I haven't really talked to her about this one yet."},
+        {"name": "Priya Nair", "title": "Operations Analyst", "deal_role": "Champion", "on_call": true, "basis": "inferred", "quote": "I can send you the October late delivery data if that helps."},
+        {"name": "IT team", "title": "", "deal_role": "Blocker", "on_call": false, "basis": "inferred", "quote": "They blocked a tool last year because it didn't have it."}
+      ],
+      "objections": [
+        {"value": "Drivers may not use the app", "handling": "Not answered", "basis": "stated", "quote": "If they don't use it, we've paid for nothing."},
+        {"value": "IT requires single sign-on", "handling": "Partly answered", "basis": "stated", "quote": "IT will ask about single sign-on."},
+        {"value": "IT wants a security document", "handling": "Partly answered", "basis": "stated", "quote": "they'll want some kind of security document"}
+      ]
+    },
+    "gaps": [
+      {"element": "Metrics", "status": "partial", "finding": "Hours and late deliveries are known, but not what they cost.", "quote": "I don't have a clean number for you, but it's not small.", "question": "If we take October's 61 late deliveries, roughly what did those cost you in penalties and extra driver time?"},
+      {"element": "Economic buyer", "status": "partial", "finding": "Helen, the CFO, decides but has not heard about this.", "quote": "I haven't really talked to her about this one yet.", "question": "Could we set up 20 minutes with you and Helen, so I can show the payback number myself?"},
+      {"element": "Decision criteria", "status": "partial", "finding": "Payback, single sign-on and a security document matter. The payback target is unknown.", "quote": "She'll want to see a payback number.", "question": "What payback period does Helen usually need to see before approving something like this?"},
+      {"element": "Decision process", "status": "partial", "finding": "CFO approval is needed over 25 thousand. The IT review and its order are unclear.", "quote": "anything over 25 thousand goes past Helen, our CFO", "question": "After Helen says yes, what else has to happen before you can sign? Who runs the IT review?"},
+      {"element": "Identified pain", "status": "covered", "finding": "Manual routing takes three hours a day and causes late deliveries.", "quote": "We had 61 late deliveries that came straight from bad re-routing.", "question": ""},
+      {"element": "Champion", "status": "partial", "finding": "Priya is keen and offered data, but has not agreed to push this internally.", "quote": "that would save me so much time", "question": "Priya, would you be up for helping Dan and me build the business case for Helen?"},
+      {"element": "Agreed next meeting", "status": "missing", "finding": "Dan asked for an email. No date was set.", "quote": "", "question": "When does your quarter close? Can we hold 30 minutes in the week after?"}
+    ],
+    "commitments": [
+      {"owner_side": "us", "owner": "Maya Torres", "task": "Send the SOC 2 report", "due": "Friday", "is_vague": false, "clarify": "", "quote": "I'll send the SOC 2 report over by Friday."},
+      {"owner_side": "us", "owner": "Maya Torres", "task": "Confirm whether the Growth plan includes single sign-on", "due": "", "is_vague": true, "clarify": "Give a date. Confirm it along with the SOC 2 report.", "quote": "Let me double check that and come back to you."},
+      {"owner_side": "us", "owner": "Maya Torres", "task": "Introduce a customer of similar size", "due": "", "is_vague": true, "clarify": "Name the customer and offer two dates.", "quote": "I can also put you in touch with a customer about your size at some point"},
+      {"owner_side": "us", "owner": "Maya Torres", "task": "Email Dan with meeting times", "due": "", "is_vague": true, "clarify": "Offer two specific times after quarter close.", "quote": "Should I send some times?"},
+      {"owner_side": "them", "owner": "Priya Nair", "task": "Send the October late delivery data", "due": "The day after the call", "is_vague": false, "clarify": "", "quote": "I'll get that to you tomorrow."}
+    ],
+    "suggested_actions": [
+      "Get approval for the 20 percent discount before mentioning it again.",
+      "Build a one-page payback estimate for Helen using Priya's October data.",
+      "Answer the driver adoption worry with a pilot at one depot."
+    ]
+  },
+  "email": {
+    "subject": "Cutting the three-hour morning re-route at Harlow Freight",
+    "body": "Hi Dan and Priya,\n\nThank you for your time today. You told us dispatch spends close to three hours every morning rebuilding routes, and that bad re-routing caused 61 late deliveries in October. That is the problem I'd like us to fix before peak season.\n\nWhat happens next:\n- I'll send our SOC 2 report by Friday.\n- Single sign-on is included in the Growth plan, so IT should be comfortable.\n- I'll introduce you to a customer with a similar fleet.\n- Priya will send the October late delivery data.\n\nDan, you mentioned Helen will want a payback number. Once I have Priya's data, I'll draft one for you to review. Could we hold 30 minutes with Helen in the week after your quarter closes?\n\nBest,\nMaya",
+    "held_back": [
+      {"item": "The 20 percent discount", "reason": "Maya does not have approval for it."},
+      {"item": "Live tracking API problems", "reason": "Discussed after the buyers left the call."},
+      {"item": "Moving the deal to Negotiation", "reason": "Internal view of the deal."}
+    ]
+  },
+  "review": {
+    "issues": [
+      {"excerpt": "Single sign-on is included in the Growth plan, so IT should be comfortable.", "kind": "Not supported by the call", "severity": "high", "why": "Maya only said \"I think\" and promised to check. IT has blocked a tool over this before.", "replacement": "I'll confirm by Friday whether single sign-on is included in the Growth plan."}
+    ]
+  }
+}

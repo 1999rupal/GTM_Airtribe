@@ -1,0 +1,144 @@
+{
+  "day": "2026-12-12",
+  "my_site": "Tidyslot (made-up company)",
+  "competitors": [
+    "calendly.com",
+    "cal.com"
+  ],
+  "read": [
+    "https://calendly.com/ (today and 15 June 2026)",
+    "https://calendly.com/pricing (today and 7 June 2026)",
+    "https://cal.com/ (today and 15 June 2026)",
+    "https://cal.com/pricing (today and 14 June 2026)"
+  ],
+  "problems": [],
+  "fixes": [],
+  "changes": [],
+  "raw": [],
+  "claims": [
+    {
+      "reason": "only",
+      "my_quote": "The only booking tool that writes your meeting notes for you",
+      "my_url": "Tidyslot home page",
+      "evidence": [
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "Standard Plus and Teams Plus add Notetaker for meeting recaps, action items, and follow-up support, and Callie for email scheduling coordination and meeting prep and recall in Calendly.",
+          "new": true
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/",
+          "quote": "Actionable recaps for every meeting",
+          "new": false
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "Shareable meeting recaps",
+          "new": false
+        }
+      ]
+    },
+    {
+      "reason": "rival",
+      "my_quote": "Tidyslot has an AI assistant that books meetings by email. Calendly doesn't.",
+      "my_url": "Tidyslot home page",
+      "evidence": [
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "An AI assistant that schedules over email",
+          "new": true
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "AI assistant for scheduling over email Add callie@calendly.com to an email thread and let Callie suggest times, coordinate replies, and book the meeting.",
+          "new": true
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "Get meeting recaps and action items, plus an AI assistant to help with the work around meetings.",
+          "new": true
+        }
+      ]
+    },
+    {
+      "reason": "rival",
+      "my_quote": "With Tidyslot, single sign-on is included in every team plan. On Calendly it's an add-on.",
+      "my_url": "Tidyslot home page",
+      "evidence": [
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "SSO security add-on (optional)",
+          "new": true
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "Enable SSO & SAML",
+          "new": false
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "SAML Single Sign-On (SSO) Let employees sign in securely using your identity provider.",
+          "new": true
+        }
+      ]
+    },
+    {
+      "reason": "price",
+      "my_quote": "The lowest price for teams, with nothing hidden",
+      "my_url": "Tidyslot home page",
+      "evidence": [
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "$10 (near “Add Notetaker & Callie”)",
+          "new": false
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "$16 (near “Add Notetaker & Callie”)",
+          "new": false
+        },
+        {
+          "competitor": "calendly.com",
+          "url": "https://calendly.com/pricing",
+          "quote": "Starts at $15k (near “Enterprise”)",
+          "new": false
+        },
+        {
+          "competitor": "cal.com",
+          "url": "https://cal.com/pricing",
+          "quote": "$12 per user/month Save 25%",
+          "new": false
+        },
+        {
+          "competitor": "cal.com",
+          "url": "https://cal.com/pricing",
+          "quote": "$28 per user/month Save 25%",
+          "new": false
+        },
+        {
+          "competitor": "cal.com",
+          "url": "https://cal.com/pricing",
+          "quote": "$12 per month/user (near “Teams”)",
+          "new": false
+        }
+      ]
+    }
+  ],
+  "compared": 4,
+  "rejected": 0,
+  "my_site_read": true,
+  "rivals_read": true,
+  "explained": false,
+  "ai_problem": ""
+}

@@ -1,0 +1,80 @@
+Discovery call: Routeline and Harlow Freight
+Attendees: Maya Torres (Account Executive, Routeline), Sam Whitlock (Solutions Engineer, Routeline), Dan Okafor (Director of Operations, Harlow Freight), Priya Nair (Operations Analyst, Harlow Freight)
+
+[00:00] Maya: Thanks for making the time, both of you. Dan, last time you mentioned dispatch was getting painful. Can you walk us through what's going on?
+
+[00:24] Dan: Sure. So we run about 140 trucks out of three depots. Every morning my dispatchers rebuild the routes by hand in Excel, and it takes them close to three hours. By the time they're done, half of it is already out of date.
+
+[00:51] Priya: And when a driver calls in sick we basically start again. I tracked it in October. We had 61 late deliveries that came straight from bad re-routing.
+
+[01:09] Maya: Ouch. What does a late delivery cost you?
+
+[01:13] Dan: Depends on the customer. Some of them have penalties in the contract. I don't have a clean number for you, but it's not small.
+
+[01:24] Maya: Got it. And what are you using today besides Excel?
+
+[01:29] Priya: We have an old TMS that a contractor set up years ago. It does the billing side. Nobody trusts the planning module, so we just export everything.
+
+[01:45] Dan: We did look at FreightPilot in the spring. Nice product. It was expensive, and honestly the rollout looked like a six month project, so it went quiet.
+
+[02:02] Maya: That's helpful. We're usually live in four to six weeks. Sam, do you want to show them the re-routing?
+
+[02:10] Sam: Yes. So here's a driver dropping out at 6 a.m. You click reassign, and it rebalances the other routes in about 20 seconds.
+
+[03:40] Priya: Oh wow. Okay, that would save me so much time. Can I export that view?
+
+[03:47] Sam: Yes, to CSV, any time.
+
+[03:52] Dan: This looks great, really. I can see us using this.
+
+[03:58] Maya: Love to hear it! Is there budget set aside for this?
+
+[04:03] Dan: We've got something like 40 thousand pencilled in for ops tooling next year. It's not signed off or anything. That's a rough figure.
+
+[04:15] Maya: Okay, that's in the range. For 140 trucks our Growth plan lists at 48 thousand a year. But look, I can probably get you 20 percent off if we sign this month.
+
+[04:29] Dan: Okay. Good to know.
+
+[04:33] Priya: One thing from our side. IT will ask about single sign-on. They blocked a tool last year because it didn't have it.
+
+[04:42] Maya: I think SSO is in the Growth plan. Let me double check that and come back to you.
+
+[04:49] Priya: And they'll want some kind of security document. SOC 2, that sort of thing.
+
+[04:55] Maya: Yep, I'll send the SOC 2 report over by Friday.
+
+[05:01] Dan: My other worry is the drivers. Half of them are not app people. If they don't use it, we've paid for nothing.
+
+[05:10] Maya: Totally hear you. It's really easy to use, they pick it up fast.
+
+[05:16] Dan: Mm. Okay. We'll see.
+
+[05:20] Maya: I can also put you in touch with a customer about your size at some point, so you can ask them directly.
+
+[05:27] Dan: That would be useful, yeah.
+
+[05:31] Maya: So what would the process look like from here to get this going?
+
+[05:36] Dan: So anything over 25 thousand goes past Helen, our CFO. She'll want to see a payback number. I haven't really talked to her about this one yet.
+
+[05:49] Maya: Okay, great. And timing? When would you want to be live?
+
+[05:54] Dan: Ideally before peak season, so say September. But we're closing out the quarter right now, so things are a bit mad. Let's circle back once that's behind us.
+
+[06:07] Maya: Perfect, sounds good. Should I send some times?
+
+[06:11] Dan: Yeah, send me an email and we'll find something.
+
+[06:15] Priya: I can send you the October late delivery data if that helps. I'll get that to you tomorrow.
+
+[06:22] Maya: That would be amazing. Thanks both, this was a great call.
+
+[06:27] Dan: Thanks, bye.
+
+[Dan and Priya left the meeting]
+
+[06:33] Maya: That went so well! I'm moving this one to Negotiation.
+
+[06:38] Sam: Just so you know, the live tracking API is still flaky. The fix won't ship until next quarter, so don't promise them real-time tracking yet.
+
+[06:47] Maya: Okay, good call. I also need to ask my manager about that 20 percent, I don't actually have approval for it.
