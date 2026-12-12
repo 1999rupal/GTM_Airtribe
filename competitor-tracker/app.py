@@ -1,6 +1,7 @@
 """The Streamlit page."""
 
 import re
+from contextlib import nullcontext
 from pathlib import Path
 
 import streamlit as st
@@ -10,10 +11,11 @@ from pydantic import ValidationError
 load_dotenv()
 
 import agent  # noqa: E402  (reads CLAUDE_MODEL from the environment)
+import hosting  # noqa: E402
 import review  # noqa: E402
 import store  # noqa: E402
 import tracker  # noqa: E402
-from fetch import PageError, site_name  # noqa: E402
+from fetch import PageError, Reader, site_name  # noqa: E402
 from report_text import to_text  # noqa: E402
 from schema import Change, Fix, RawDiff, Report, nice_date  # noqa: E402
 
@@ -62,7 +64,26 @@ def vote(key: str, finding: str) -> None:
 # ---------- Start screen ----------
 
 
+def ask_about_ai() -> bool:
+    """Only on your own computer: a public site must not spend its owner's credit."""
+    with st.expander("Optional: use paid AI"):
+        use_ai = st.checkbox("Have Claude judge each claim and write new wording")
+        st.caption(
+            "Not needed. The normal check is free. This uses the Claude API, and we "
+            "guess it costs $0.30 to $0.60 a check."
+        )
+        if use_ai and not agent.has_credentials():
+            state.api_key = st.text_input(
+                "Claude API key",
+                type="password",
+                value=state.get("api_key", ""),
+                help="Kept only while this tab is open.",
+            ).strip()
+    return use_ai
+
+
 def show_start() -> None:
+    private = hosting.is_private()
     st.html(review.STYLE)
     with st.container(key="hero"):
         words, picture = st.columns([1, 1], gap="large", vertical_alignment="center")
@@ -82,7 +103,7 @@ def show_start() -> None:
         )
     picture.html(review.picture())
 
-    saved = store.load_watchlist() or {}
+    saved = (store.load_watchlist() if private else None) or {}
     if "my_site" not in state:
         state.my_site = saved.get("my_site", "")
     if "rivals" not in state:
@@ -94,38 +115,34 @@ def show_start() -> None:
             st.button("Fill in a made-up company", on_click=use_made_up, type="tertiary")
         left, right = st.columns(2, gap="large")
         my_site = left.text_input("Your website", key="my_site", placeholder="yourcompany.com")
-        since = left.radio(
-            "Compare their pages with",
-            [SIX_MONTHS, LAST_CHECK],
-            horizontal=True,
-            help="Use 6 months ago for a first look. Use your last check each week. If there "
-            "is no last check, we use 6 months ago.",
-        )
+        since = SIX_MONTHS
+        if private:
+            since = left.radio(
+                "Compare their pages with",
+                [SIX_MONTHS, LAST_CHECK],
+                horizontal=True,
+                help="Use 6 months ago for a first look. Use your last check each week. If "
+                "there is no last check, we use 6 months ago.",
+            )
+        else:
+            left.caption("We compare their pages today with a copy from about 6 months ago.")
         rivals = right.text_area(
             f"Competitors' websites (one per line, up to {tracker.MAX_COMPETITORS})",
             key="rivals",
             height=124,
             placeholder="competitor.com\nanother.com",
         )
-        with st.expander("Optional: use paid AI"):
-            use_ai = st.checkbox("Have Claude judge each claim and write new wording")
-            st.caption(
-                "Not needed. The normal check is free. This uses the Claude API, and we "
-                "guess it costs $0.30 to $0.60 a check."
-            )
-            if use_ai and not agent.has_credentials():
-                state.api_key = st.text_input(
-                    "Claude API key",
-                    type="password",
-                    value=state.get("api_key", ""),
-                    help="Kept only while this tab is open.",
-                ).strip()
+        use_ai = private and ask_about_ai()
+        if not private:
+            st.caption("We only read public pages. We don't save your website or your answers.")
 
         if st.button("Check now", type="primary", width="stretch"):
             key = state.get("api_key")
             try:
                 mine, names = tracker.check_names(my_site, rivals.splitlines())
-                with st.status("Starting. This can take a minute or two.") as status:
+                mine_so_far = state.setdefault("checks", [])
+                limit = nullcontext() if private else hosting.limits().check(mine_so_far)
+                with limit, st.status("Starting. This can take a minute or two.") as status:
                     client = None
                     if use_ai:
                         if not key and not agent.has_credentials():
@@ -137,9 +154,12 @@ def show_start() -> None:
                         client,
                         since_last=since == LAST_CHECK,
                         tell=lambda text: status.update(label=text),
+                        reader=None if private else Reader(hosting.SECONDS),
+                        keep=private,
                     )
                 state.report = report.model_dump_json()
-                store.save_watchlist(mine, names)
+                if private:
+                    store.save_watchlist(mine, names)
                 state.example = False
                 review.reset()
             except (PageError, agent.AgentError) as e:
@@ -152,7 +172,7 @@ def show_start() -> None:
 
 
 def useful(finding: str, key: str) -> None:
-    if not state.get("example"):
+    if hosting.is_private() and not state.get("example"):
         st.feedback("thumbs", key=key, on_change=vote, args=(key, finding))
 
 

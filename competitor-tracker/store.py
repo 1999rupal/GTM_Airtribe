@@ -4,12 +4,15 @@ import hashlib
 import json
 import os
 import re
+import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 from fetch import Page, site_name
 
 ROOT = Path(os.getenv("TRACKER_DATA", Path(__file__).parent / "data"))
+
+MAX_OLD_COPIES = 400  # so the disk can't fill up on a public website
 
 
 def _folder(url: str) -> Path:
@@ -20,7 +23,7 @@ def _folder(url: str) -> Path:
 def _write(path: Path, data: object) -> None:
     """Write through a temporary file, so a crash can't leave half a file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(f".{os.getpid()}.tmp")
+    temp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     temp.replace(path)
 
@@ -40,6 +43,16 @@ def save_old_copy(page: Page) -> None:
     """Archive copies never change, so one read is enough."""
     folder = ROOT / "archive" / _folder(page.url).name
     _write(folder / f"{page.day}.json", {"url": page.url, "lines": page.lines})
+    files = sorted((ROOT / "archive").glob("*/*.json"), key=_age)
+    for extra in files[:-MAX_OLD_COPIES]:
+        extra.unlink(missing_ok=True)
+
+
+def _age(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:  # Another check removed it first.
+        return 0
 
 
 def old_copy(url: str, target: date, spread: int) -> Page | None:

@@ -8,6 +8,7 @@ import streamlit as st
 import store
 from claims import topics
 from fetch import site_name
+from hosting import is_private
 from report_text import PRICE_NOTE, ai_prompt, fix_list
 from schema import Claim, Evidence, Report
 
@@ -113,7 +114,7 @@ def _next(total: int) -> None:
 
 def _choose(n: int, choice: str, total: int, quote: str) -> None:
     state.review["choices"][n] = choice
-    if not state.get("example"):
+    if is_private() and not state.get("example"):
         store.log_decision(quote, choice)
     if choice != "fix":  # A line to fix stays open, so new wording can be typed.
         _next(total)
@@ -278,6 +279,7 @@ def _show_fix_list(claims: list[Claim]) -> None:
                     f"<strong>{new}</strong></div>")
         with st.expander("Copy the fix list"):
             st.code(fix_list(fixes), language=None, wrap_lines=True)
+        st.caption("Copy it before you leave. Your answers aren't saved.")
     elif choices:
         st.markdown("Nothing to fix so far.")
 

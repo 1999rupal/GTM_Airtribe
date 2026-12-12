@@ -2,7 +2,10 @@
 
 import gzip
 import json
+import socket
 import sys
+import threading
+import time
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,6 +21,8 @@ sys.path.insert(0, str(ROOT))
 
 import agent
 import fetch
+import hosting
+import review
 import store
 import tracker
 from claims import find_claims
@@ -35,13 +40,15 @@ OLD_DAY = date.today() - timedelta(days=180)
 def safe(monkeypatch, tmp_path):
     monkeypatch.setattr(store, "ROOT", tmp_path)
     # Replace only our own name: pausing is also used by the page test tool.
-    monkeypatch.setattr(fetch, "time", SimpleNamespace(sleep=lambda s: None))
+    monkeypatch.setattr(fetch, "time", SimpleNamespace(sleep=lambda s: None, monotonic=time.monotonic))
     monkeypatch.setattr(agent, "has_credentials", lambda: False)
 
     def blocked(*a, **k):
         raise AssertionError("a test tried to use the internet")
 
-    monkeypatch.setattr(requests, "get", blocked)
+    monkeypatch.setattr(fetch, "_request", blocked)
+    monkeypatch.setattr(hosting, "is_private", lambda: True)
+    monkeypatch.setattr(review, "is_private", lambda: True)
 
 
 def page(*lines, day=None, url="https://rival.com/pricing"):
@@ -165,7 +172,7 @@ def serve(monkeypatch, replies, ip="93.184.216.34"):
             raise item
         return item
 
-    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(fetch, "_request", get)
     monkeypatch.setattr(fetch.socket, "getaddrinfo", lambda *a, **k: [(0, 0, 0, "", (ip, 443))])
 
 
@@ -173,7 +180,8 @@ def html(*lines):
     return "".join(f"<p>{x}</p>" for x in [*FILLER, *lines]).encode()
 
 
-@pytest.mark.parametrize("ip", ["127.0.0.1", "10.0.0.5", "169.254.169.254", "::1"])
+@pytest.mark.parametrize("ip", ["127.0.0.1", "10.0.0.5", "169.254.169.254", "::1", "::ffff:10.0.0.5",
+                                "64:ff9b::a00:5", "2002:a00:5::1", "224.0.0.1"])
 def test_private_addresses_are_refused(monkeypatch, ip):
     serve(monkeypatch, [], ip)
     with pytest.raises(PageError, match="isn't a public website"):
@@ -483,8 +491,6 @@ def test_new_report_clears_old_decisions():
 
 
 def test_website_text_cannot_add_html():
-    import review
-
     marked = review._mark("<script>x</script> meeting notes", {"note"})
     assert "<script>" not in marked and "<mark>notes</mark>" in marked
 
@@ -516,3 +522,102 @@ def test_report_from_an_older_version_returns_to_the_start(old):
 def test_empty_form_shows_advice():
     at = click(open_app(), "Check now")
     assert "Add your website" in at.error[0].value
+
+
+# ---------- As a public website ----------
+
+
+@pytest.fixture
+def public(monkeypatch):
+    monkeypatch.setattr(hosting, "is_private", lambda: False)
+    monkeypatch.setattr(review, "is_private", lambda: False)
+    hosting.limits.clear()
+    yield
+    hosting.limits.clear()
+
+
+def test_app_is_public_unless_bound_to_this_computer(monkeypatch):
+    monkeypatch.undo()
+    for address, private in ((None, False), ("0.0.0.0", False), ("localhost", True)):
+        monkeypatch.setattr(hosting.st, "get_option", lambda name, a=address: a)
+        assert hosting.is_private() is private
+    monkeypatch.setenv("TRACKER_PUBLIC", "1")
+    assert not hosting.is_private()
+
+
+def test_public_visitors_share_and_save_nothing(public, monkeypatch, tmp_path):
+    (tmp_path / "watchlist.json").write_text('{"my_site": "secret.com", "competitors": ["x.com"]}')
+    monkeypatch.setattr(agent, "has_credentials", lambda: True)
+    monkeypatch.setattr(fetch, "Reader", lambda seconds: FakeReader())
+    at = open_app()
+    assert at.text_input[0].value == "" and at.text_area[0].value == ""
+    assert not at.checkbox and not at.radio  # no paid AI and no "my last check"
+
+    at.text_input[0].input("mysite.com")
+    at.text_area[0].input("rival.com")
+    at = click(at, "Check now")
+    assert not at.exception and not at.error and at.header
+    saved = "".join(p.read_text() for p in tmp_path.rglob("*") if p.is_file()
+                    and p.name != "watchlist.json")
+    assert "mysite.com" not in saved
+    assert "secret.com" in (tmp_path / "watchlist.json").read_text()
+    assert not (tmp_path / "pages").exists() and not (tmp_path / "feedback.jsonl").exists()
+
+
+def test_public_limits(monkeypatch):
+    limits, visitor = hosting.Limits(), []
+    with limits.check([]), limits.check([]), limits.check([]):
+        with pytest.raises(PageError, match="Other people"):
+            with limits.check(visitor):
+                pass
+    for _ in range(hosting.PER_VISITOR):
+        with limits.check(visitor):
+            pass
+    with pytest.raises(PageError, match="a lot of checks"):
+        with limits.check(visitor):
+            pass
+    monkeypatch.setattr(hosting, "PER_HOUR", 13)
+    with pytest.raises(PageError, match="very busy"):
+        with limits.check([]):
+            pass
+
+
+def test_a_failed_check_frees_its_place():
+    limits = hosting.Limits()
+    for _ in range(hosting.AT_ONCE + 1):
+        with pytest.raises(ValueError):
+            with limits.check([]):
+                raise ValueError
+
+
+def test_connection_to_a_private_computer_is_dropped_before_sending(monkeypatch):
+    """The name looked public, but the connection really went to this computer."""
+    monkeypatch.undo()
+    heard = []
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(5)
+
+        def listen():
+            connection, _ = server.accept()
+            connection.settimeout(5)
+            heard.append(connection.recv(100))
+
+        listener = threading.Thread(target=listen)
+        listener.start()
+        with pytest.raises(PageError, match="isn't a public website"):
+            fetch._request(f"http://127.0.0.1:{server.getsockname()[1]}/")
+        listener.join()
+    assert heard == [b""]
+
+
+def test_check_stops_when_time_is_up():
+    reader = fetch.Reader(seconds=-1)
+    with pytest.raises(PageError, match="too long"):
+        reader.live("https://ok.com/")
+
+
+def test_old_copies_cannot_fill_the_disk(monkeypatch, tmp_path):
+    monkeypatch.setattr(store, "MAX_OLD_COPIES", 3)
+    for n in range(6):
+        store.save_old_copy(page(url=f"https://site{n}.com/", day=OLD_DAY))
+    assert len(list((tmp_path / "archive").glob("*/*.json"))) == 3

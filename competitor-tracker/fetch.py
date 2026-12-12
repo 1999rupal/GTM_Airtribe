@@ -12,6 +12,9 @@ from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 
 AGENT = "page-change-check"
 HEADERS = {
@@ -21,7 +24,8 @@ HEADERS = {
 }
 ARCHIVE_HOST = "web.archive.org"
 TIMEOUT = 30
-MAX_BYTES = 8_000_000
+MAX_BYTES = 5_000_000
+MAX_SECONDS = 45  # for one whole page, so a very slow site can't hold us up
 MAX_REDIRECTS = 5
 MIN_TEXT = 400
 MAX_PAGES = 3
@@ -69,6 +73,68 @@ def site_name(url: str) -> str:
     return (urlsplit(url).hostname or url).removeprefix("www.")
 
 
+class PrivateAddress(PageError):
+    """The site's name leads to a computer inside a private network."""
+
+
+def _is_public(address: str) -> bool:
+    ip = ipaddress.ip_address(address.split("%")[0])
+    if ip.version == 6:
+        if ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        elif ip.sixtofour or ip.teredo or ip in ipaddress.ip_network("64:ff9b::/96"):
+            return False  # These can hide a private address inside a public one.
+    return ip.is_global and not ip.is_multicast
+
+
+class _PublicOnly:
+    """Check the address we really connected to, before sending anything.
+
+    A name can point somewhere public when we look it up and somewhere private a moment
+    later, so checking the name alone isn't enough.
+    """
+
+    def _new_conn(self):
+        sock = super()._new_conn()
+        if not _is_public(sock.getpeername()[0]):
+            sock.close()
+            raise PrivateAddress(f"{self.host} isn't a public website.")
+        return sock
+
+
+class _Http(_PublicOnly, HTTPConnection):
+    pass
+
+
+class _Https(_PublicOnly, HTTPSConnection):
+    pass
+
+
+class _HttpPool(HTTPConnectionPool):
+    ConnectionCls = _Http
+
+
+class _HttpsPool(HTTPSConnectionPool):
+    ConnectionCls = _Https
+
+
+class _Adapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {"http": _HttpPool, "https": _HttpsPool}
+
+
+def _request(url: str) -> requests.Response:
+    """Open one address. Nothing, such as cookies, carries over to the next request."""
+    session = requests.Session()
+    session.trust_env = False
+    session.mount("http://", _Adapter())
+    session.mount("https://", _Adapter())
+    return session.get(
+        url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=False, stream=True
+    )
+
+
 def _check_public(url: str) -> None:
     """Refuse addresses inside a private network, so the app can't be used to reach them."""
     parts = urlsplit(url)
@@ -84,19 +150,18 @@ def _check_public(url: str) -> None:
         found = socket.getaddrinfo(parts.hostname, port or 443, type=socket.SOCK_STREAM)
     except (socket.gaierror, UnicodeError) as e:
         raise PageError(f"We can't find a website at {parts.hostname}.") from e
-    if not all(ipaddress.ip_address(item[4][0]).is_global for item in found):
+    if not all(_is_public(item[4][0]) for item in found):
         raise PageError(f"{parts.hostname} isn't a public website.")
 
 
 def _download(url: str) -> tuple[int, str, str]:
     """Return status, final address and body. Every redirect is checked too."""
     name = site_name(url)
+    start = time.monotonic()
     for _ in range(MAX_REDIRECTS + 1):
         _check_public(url)
         try:
-            with requests.get(
-                url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=False, stream=True
-            ) as reply:
+            with _request(url) as reply:
                 if reply.is_redirect:
                     url = urljoin(url, reply.headers["Location"])
                     continue
@@ -105,6 +170,8 @@ def _download(url: str) -> tuple[int, str, str]:
                     body += chunk
                     if len(body) > MAX_BYTES:
                         raise PageError(f"The page on {name} is too big to read.")
+                    if time.monotonic() - start > MAX_SECONDS:
+                        raise PageError(f"{name} was too slow to read.")
                 declared = re.search(
                     r"charset=([\w-]+)", reply.headers.get("Content-Type", "")
                 )
@@ -200,10 +267,16 @@ def _check_readable(lines: tuple[str, ...], name: str) -> None:
 class Reader:
     """Reads pages one at a time and remembers each site's robots.txt."""
 
-    def __init__(self) -> None:
+    def __init__(self, seconds: float | None = None) -> None:
         self._robots: dict[str, RobotFileParser | None] = {}
+        self._stop = time.monotonic() + seconds if seconds else None
+
+    def _check_time(self) -> None:
+        if self._stop and time.monotonic() > self._stop:
+            raise PageError("This check was taking too long, so we skipped some pages.")
 
     def _html(self, url: str) -> tuple[str, str]:
+        self._check_time()
         if not _allowed(url, self._robots):
             raise PageError(f"{site_name(url)} asks tools like this not to read the page.")
         return _get(url)
@@ -245,6 +318,7 @@ class Reader:
 
     def archived(self, url: str, months_ago: int) -> Page:
         """The Internet Archive's readable copy closest to that date."""
+        self._check_time()
         target = datetime.now() - timedelta(days=30 * months_ago)
         spread = timedelta(days=HISTORY_SPREAD)
         query = urlencode(
@@ -269,6 +343,7 @@ class Reader:
             raise PageError(f"There's no old copy of {url}.")
         reason = ""
         for stamp in stamps[:3]:
+            self._check_time()
             try:
                 _, html = _get(
                     f"https://{ARCHIVE_HOST}/web/{stamp:%Y%m%d%H%M%S}/{url}"

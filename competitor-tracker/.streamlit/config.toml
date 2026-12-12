@@ -8,6 +8,8 @@ baseRadius = "6px"
 
 [client]
 toolbarMode = "minimal"
+# Visitors see a short message. The full error goes to the server log.
+showErrorDetails = "none"
 
 [browser]
 gatherUsageStats = false

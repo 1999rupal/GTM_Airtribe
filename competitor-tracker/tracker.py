@@ -60,8 +60,13 @@ def run(
     since_last: bool = False,
     tell: Callable[[str], None] = lambda _: None,
     reader: Reader | None = None,
+    keep: bool = True,
 ) -> Report:
-    """Do the check. Without a client it is free and uses plain rules, not AI."""
+    """Do the check. Without a client it is free and uses plain rules, not AI.
+
+    On a public website, keep is False: we save nothing about who checked what. Old copies
+    from the Internet Archive are still saved, because they are the same for everyone.
+    """
     mine, rivals = check_names(my_site, competitors)
     reader = reader or Reader()
     report = Report(
@@ -103,7 +108,8 @@ def run(
                 old = _older_copy(reader, page, since_last)
             except PageError as e:
                 report.read.append(f"{page.url} (today)")
-                report.problems.append(f"{e} We saved today's copy to compare next time.")
+                saved = " We saved today's copy to compare next time." if keep else ""
+                report.problems.append(f"{e}{saved}")
             else:
                 report.read.append(f"{page.url} (today and {nice_date(old.day)})")
                 report.compared += 1
@@ -121,7 +127,8 @@ def run(
                             partial=diff.partial,
                         )
                     )
-            store.save_page(page)
+            if keep:
+                store.save_page(page)
 
     report.rivals_read = bool(their_pages)
     if my_pages and their_pages:
@@ -130,11 +137,14 @@ def run(
     if client is not None and their_pages:
         tell("Working out what matters")
         _explain(client, report, my_pages, their_pages, changed)
+    names = {
+        "my_site": report.my_site,
+        "competitors": report.competitors,
+        "problems": report.problems,
+    }
     store.log_run(
-        my_site=report.my_site,
-        competitors=report.competitors,
+        **(names if keep else {"problem_count": len(report.problems)}),
         pages_read=len(report.read),
-        problems=report.problems,
         pages_changed=len(report.raw),
         claims=len(report.claims),
         changes=len(report.changes),
